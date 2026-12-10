@@ -73,8 +73,7 @@ shared stays in the creator.
 **Factory method**
 : A method whose only job is to create and return a product — declared where it is *used* and
 implemented where the choice is *known*. Returns the product interface, and a fresh product on
-every call. Real code names it for what it makes (`createMonster()`); the lesson calls it
-`factoryMethod()` to name the role.
+every call. Typically lives on a factory class: `MonsterFactory.createMonster()`.
 
 **Concrete Product**
 : One real implementation of the product interface — named in exactly one place, the concrete

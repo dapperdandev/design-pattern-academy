@@ -5,12 +5,12 @@ creating method and defers the choice. *(GoF, 1994)*
 
 ## The cast
 
-| Role | Job | Dungeon example |
+| Role | Job | Monster example |
 | --- | --- | --- |
 | **Product** (interface) | The type everything deals in, so no other role names a concrete class. | `Monster` |
 | **Concrete Product** | One real implementation. Named in exactly one place. | `Goblin`, `Dragon` |
-| **Creator** | Declares the factory method (unimplemented) and *uses* it in its own logic. | `Dungeon` |
-| **Concrete Creator** | Overrides the factory method to return one concrete product. | `GoblinCave`, `DragonLair` |
+| **Creator** | The base factory. Declares the factory method (unimplemented) and *uses* it in its own logic. | `MonsterFactory` |
+| **Concrete Creator** | Overrides the factory method to return one concrete product. | `GoblinFactory`, `DragonFactory` |
 | **Client** | Holds a `Creator`, calls its operations, never sees a concrete product. | your `main` code |
 
 ## Minimal TypeScript skeleton
@@ -22,17 +22,17 @@ interface Product {
 
 class RealProduct implements Product {}
 
-abstract class Creator {
-  abstract factoryMethod(): Product;   // THE FACTORY METHOD — no body
+abstract class ProductFactory {      // the Creator
+  abstract createProduct(): Product;   // THE FACTORY METHOD — no body
 
   someOperation(): void {              // the creator's own logic, inherited by all
-    const product = this.factoryMethod();   // …around a creation step it delegates
+    const product = this.createProduct();   // …around a creation step it delegates
     // …use product
   }
 }
 
-class RealCreator extends Creator {
-  factoryMethod(): Product {           // NOT `: RealProduct` — don't narrow the promise
+class RealProductFactory extends ProductFactory {
+  createProduct(): Product {           // NOT `: RealProduct` — don't narrow the promise
     return new RealProduct();          // a NEW one every call
   }
 }
@@ -40,8 +40,11 @@ class RealCreator extends Creator {
 
 ## Rules of thumb
 
-- **Name it for what it makes.** `factoryMethod()` names the role, which is why the lesson
-  uses it. Real code says `createMonster()`, `createButton()` — same pattern.
+- **Start from the simple factory.** A `MonsterFactory` with a `switch` is the plain version.
+  Factory Method removes the `switch`: the base factory leaves `createMonster()` abstract and one
+  subclass per product fills it in.
+- The creator needn't be *named* a factory — GoF's own example is a `MazeGame` with a
+  `makeRoom()` factory method. The overridable creation method is what makes it the pattern.
 - **The creator must have work of its own.** `someOperation()` is the justification for the role: if
   the creator only ever calls `new`, a plain `makeThing(kind)` function is the better answer and
   the class is ceremony. (A bare function like that is a *simple factory* — useful, but not this

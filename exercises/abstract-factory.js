@@ -115,7 +115,7 @@ module.exports = {
         'every factory that implements it.</p>' +
         '<h3>Not the <code>abstract</code> from Factory Method</h3>' +
         '<p>The name is older than TypeScript\'s keyword. In Factory Method the <i>method</i> is ' +
-        'abstract: a base class leaves <code>factoryMethod()</code> unimplemented, calls it from its own ' +
+        'abstract: a base factory leaves <code>createMonster()</code> unimplemented, calls it from its own ' +
         'logic, and a <b>subclass</b> fills it in. Here the <i>factory object</i> is the ' +
         'abstraction: an interface the client is <b>handed</b>, with nothing to subclass. One ' +
         'product varied by inheritance, versus a family varied by composition. This lesson never ' +

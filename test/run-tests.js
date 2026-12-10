@@ -474,44 +474,44 @@ class Dragon implements Monster {
   damage = 50;
 }
 
-abstract class Dungeon {
-  abstract factoryMethod(): Monster;
+abstract class MonsterFactory {
+  abstract createMonster(): Monster;
 
   spawnWave(size: number): Monster[] {
     const wave: Monster[] = [];
     for (let i = 0; i < size; i++) {
-      wave.push(this.factoryMethod());
+      wave.push(this.createMonster());
     }
     return wave;
   }
 }
 
-class GoblinCave extends Dungeon {
-  factoryMethod(): Monster {
+class GoblinFactory extends MonsterFactory {
+  createMonster(): Monster {
     return new Goblin();
   }
 }
 
-class DragonLair extends Dungeon {
-  factoryMethod(): Monster {
+class DragonFactory extends MonsterFactory {
+  createMonster(): Monster {
     return new Dragon();
   }
 }
 
-const goblins = new GoblinCave().spawnWave(2);
+const goblins = new GoblinFactory().spawnWave(2);
 goblins[0].health -= 10;
 
 console.log(goblins[0].health, goblins[1].health);
-console.log(new DragonLair().spawnWave(1));
+console.log(new DragonFactory().createMonster());
 
-function enter(dungeon: Dungeon): void {
-  const wave = dungeon.spawnWave(3);
+function enter(factory: MonsterFactory): void {
+  const wave = factory.spawnWave(3);
   const damage = wave.reduce((total, monster) => total + monster.damage, 0);
   console.log(\`\${wave[0].name} wave: \${damage} damage per turn\`);
 }
 
-enter(new GoblinCave());
-enter(new DragonLair());
+enter(new GoblinFactory());
+enter(new DragonFactory());
 `;
 
 test('factory: the starting scaffold fails step 1 cleanly', () => {
@@ -533,28 +533,29 @@ test('factory: logged output matches what `node` prints', () => {
   const r = runChecks(factoryDef, FACTORY_SOLUTION);
   assert.deepEqual(r.logs, [
     '20 30',
-    "[ Dragon { name: 'dragon', health: 300, damage: 50 } ]",
+    "Dragon { name: 'dragon', health: 300, damage: 50 }",
     'goblin wave: 15 damage per turn',
     'dragon wave: 150 damage per turn'
   ]);
 });
 
-test('factory: the method is literally named for its role', () => {
-  assert.match(factoryDef.meta.intro, /factoryMethod\(\)/);
-  assert.match(factoryDef.steps[2].body, /abstract factoryMethod\(\): Monster;/);
+test('factory: the creator is a factory class, introduced from the plain switch factory', () => {
+  assert.match(factoryDef.meta.intro, /class MonsterFactory \{[\s\S]*switch \(kind\)/);
+  assert.match(factoryDef.meta.intro, /abstract class MonsterFactory/);
+  assert.match(factoryDef.steps[2].body, /abstract createMonster\(\): Monster;/);
 });
 
 test('factory: a creator that creates for itself instead of delegating is caught', () => {
   const r = runChecks(factoryDef,
-    FACTORY_SOLUTION.replace('wave.push(this.factoryMethod());', 'wave.push(new Goblin());'));
+    FACTORY_SOLUTION.replace('wave.push(this.createMonster());', 'wave.push(new Goblin());'));
   assert.equal(r.steps[2].passed, false);
-  assert.match(r.steps[2].checks.find((c) => !c.pass).message, /never called this\.factoryMethod\(\)/);
+  assert.match(r.steps[2].checks.find((c) => !c.pass).message, /never called this\.createMonster\(\)/);
 });
 
 test('factory: a factory method handing out a stored product is caught', () => {
   const r = runChecks(factoryDef, FACTORY_SOLUTION.replace(
-    'class GoblinCave extends Dungeon {\n  factoryMethod(): Monster {\n    return new Goblin();\n  }\n}',
-    'class GoblinCave extends Dungeon {\n  private goblin: Monster = new Goblin();\n  factoryMethod(): Monster {\n    return this.goblin;\n  }\n}'
+    'class GoblinFactory extends MonsterFactory {\n  createMonster(): Monster {\n    return new Goblin();\n  }\n}',
+    'class GoblinFactory extends MonsterFactory {\n  private goblin: Monster = new Goblin();\n  createMonster(): Monster {\n    return this.goblin;\n  }\n}'
   ));
   assert.equal(r.steps[3].passed, false);
   assert.match(r.steps[3].checks.find((c) => !c.pass).message, /same object twice/);
@@ -574,8 +575,8 @@ test('factory: display names compare loosely, numbers exactly', () => {
 
 test('factory: a factory method narrowed to the concrete product is caught', () => {
   const r = runChecks(factoryDef, FACTORY_SOLUTION.replace(
-    'class DragonLair extends Dungeon {\n  factoryMethod(): Monster {',
-    'class DragonLair extends Dungeon {\n  factoryMethod(): Dragon {'
+    'class DragonFactory extends MonsterFactory {\n  createMonster(): Monster {',
+    'class DragonFactory extends MonsterFactory {\n  createMonster(): Dragon {'
   ));
   assert.equal(r.steps[3].passed, false);
 });
@@ -765,7 +766,7 @@ test('readonly still runs — proof that gating on VS Code type errors is requir
 });
 
 test('`abstract` still runs — the same lesson as readonly, one exercise later', () => {
-  const r = runChecks(factoryDef, FACTORY_SOLUTION + '\nconsole.log(new (Dungeon as never)());\n');
+  const r = runChecks(factoryDef, FACTORY_SOLUTION + '\nconsole.log(new (MonsterFactory as never)());\n');
   assert.equal(r.fatal, false, 'both the modifier and the bodiless method are simply erased');
   assert.equal(r.steps.filter((s) => s.passed).length, factoryDef.steps.length,
     'instantiating an abstract class is a type error only — nothing stops it at runtime');
