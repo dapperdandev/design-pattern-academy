@@ -125,14 +125,14 @@ check — it teaches the learner that correct code is broken. Node 24 runs `.ts`
   beats a whole-string diff.
 - **Grade behaviour, not typography.** Numbers, identity and union-typed values compare
   exactly; a *display* string compares loosely (lowercase, strip non-alphanumerics), because
-  failing someone for `'Cold Brew'` teaches them nothing about the pattern. Say so in the
+  failing someone for `'Goblin'` teaches them nothing about the pattern. Say so in the
   prose, so the leniency is visible rather than lucky.
 - **Don't check types.** VS Code does that, and the extension already blocks on it. Your
   checks are about behaviour.
 - **Top-level names must be unique across all exercises.** Every exercise file shares one
   tsconfig and therefore one global scope — two exercises both declaring `Product` is a
   duplicate-identifier error in the learner's editor. Using a different domain per pattern
-  (sandwiches, coffee, houses…) makes this automatic.
+  (sandwiches, monsters, furniture…) makes this automatic.
 - **Don't let a check pass by luck.** If the prose asks for something, exercise the case
   that needs it — the director's `reset()` only proves itself against a builder left
   mid-order.

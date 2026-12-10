@@ -1,41 +1,42 @@
 /**
- * Exercise 0003 — Factory Method pattern, coffee-stand edition.
+ * Exercise 0003 — Factory Method pattern, dungeon edition.
  *
  * Content only: prose, expectations, checks, quiz. The extension supplies the
  * lesson panel and the gating; VS Code supplies the editor and type-checking.
  *
- * The creator's own logic (a cups-served tally) is deliberately the smallest
- * thing that still justifies the role: if the creator did nothing but `new`, a
- * plain function would be the better answer and the exercise would be teaching
- * ceremony.
+ * The factory method is literally named `factoryMethod()` so the role is never in
+ * doubt; the finale has the learner rename it to what real code would call it. The
+ * creator's own logic (spawning a wave) is the smallest thing that still justifies
+ * the role: if the creator did nothing but `new`, a plain function would be the
+ * better answer and the exercise would be teaching ceremony.
  */
 'use strict';
 
-var CUP_FIELDS = ['ounces', 'caffeineMg'];
+var MONSTER_FIELDS = ['health', 'damage'];
 
 /**
  * `name` is a display string, so it is compared loosely — case and spacing are the
- * learner's business, and failing someone for 'Cold Brew' would be grading typography
+ * learner's business, and failing someone for 'Goblin' would be grading typography
  * rather than the pattern. The numbers are compared exactly.
  */
 function looseName(value) {
   return String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-/** Compare a cup against an expected field set. Returns a message, or null when it matches. */
-function cupWrong(got, want, what) {
+/** Compare a monster against an expected field set. Returns a message, or null when it matches. */
+function monsterWrong(got, want, what) {
   if (!got || typeof got !== 'object') {
-    return what + ' should return a cup object, but returned ' + JSON.stringify(got) + '.';
+    return what + ' should return a monster object, but returned ' + JSON.stringify(got) + '.';
   }
   if (typeof got.name !== 'string' || !got.name) {
     return what + ': name should be a non-empty string but was ' + JSON.stringify(got.name) + '.';
   }
   if (looseName(got.name) !== looseName(want.name)) {
-    return what + ': name should be ' + JSON.stringify(want.name) + ' (any capitalisation or ' +
-      'spacing) but was ' + JSON.stringify(got.name) + '.';
+    return what + ': name should be ' + JSON.stringify(want.name) + ' (any capitalisation) but was ' +
+      JSON.stringify(got.name) + '.';
   }
-  for (var i = 0; i < CUP_FIELDS.length; i++) {
-    var k = CUP_FIELDS[i];
+  for (var i = 0; i < MONSTER_FIELDS.length; i++) {
+    var k = MONSTER_FIELDS[i];
     if (got[k] !== want[k]) {
       return what + ': ' + k + ' should be ' + JSON.stringify(want[k]) +
         ' but was ' + JSON.stringify(got[k]) + '.';
@@ -46,20 +47,19 @@ function cupWrong(got, want, what) {
 
 /**
  * A throwaway subclass of the learner's creator, built here in the check rather
- * than in the exercise file. It is what lets step 3 prove that serve() calls
- * this.brew() before the learner has written a single concrete creator.
+ * than in the exercise file. It is what lets step 3 prove that spawnWave() calls
+ * this.factoryMethod() before the learner has written a single concrete creator.
  */
-function probeStand(c) {
-  var Stand = c.g.CoffeeStand;
+function probeDungeon(c) {
   var made = [];
-  var Probe = class extends Stand {
-    brew() {
-      var cup = { name: 'probe-' + made.length, ounces: 1, caffeineMg: 1 };
-      made.push(cup);
-      return cup;
+  var Probe = class extends c.g.Dungeon {
+    factoryMethod() {
+      var monster = { name: 'probe-' + made.length, health: 1, damage: 1 };
+      made.push(monster);
+      return monster;
     }
   };
-  return { stand: new Probe(), made: made };
+  return { dungeon: new Probe(), made: made };
 }
 
 module.exports = {
@@ -68,50 +68,61 @@ module.exports = {
       number: '0003',
       title: 'The Factory Method Pattern',
       heading: 'Let the subclass decide what to make',
-      emoji: '☕',
-      domain: 'Coffee stands',
+      emoji: '🐉',
+      domain: 'Dungeon monsters',
       category: 'Creational',
-      blurb: 'One stand, two drinks, and a base class that serves a cup it never names. Product, ' +
+      blurb: 'One spawn loop, two dungeons, and a factory method each dungeon fills in. Product, ' +
              'Concrete Product, Creator, Concrete Creator.',
       intro:
-        '<p class="lede"><b>Factory Method</b> moves the choice of <i>which class to instantiate</i> ' +
-        'into a subclass: a base class declares the creating method, calls it from its own logic, ' +
-        'and never names a concrete product.</p>' +
+        '<p class="lede">A <b>factory method</b> is a method whose only job is to create and return ' +
+        'an object. In the <b>Factory Method</b> pattern, a base class declares one without ' +
+        'implementing it, calls it from its own logic, and lets each subclass decide which class ' +
+        'it returns.</p>' +
         '<h3>The problem it solves</h3>' +
-        '<p>A class that does real work <i>around</i> creating something still has to name the thing ' +
-        'it creates:</p>' +
-        '<pre class="snippet">serve(kind: string): Coffee {\n' +
-        '  const cup = kind === \'espresso\' ? new Espresso() : new ColdBrew();\n' +
-        '  this.cupsServed++;\n' +
-        '  return cup;\n' +
+        '<p>A dungeon spawns a wave of monsters. Written directly, the spawning code has to name ' +
+        'every monster there is:</p>' +
+        '<pre class="snippet">spawnWave(size: number): Monster[] {\n' +
+        '  const wave: Monster[] = [];\n' +
+        '  for (let i = 0; i &lt; size; i++) {\n' +
+        '    wave.push(this.kind === \'cave\' ? new Goblin() : new Dragon());\n' +
+        '  }\n' +
+        '  return wave;\n' +
         '}</pre>' +
-        '<p>Now every new drink edits this method, and the class depends on every drink there is. ' +
-        'Factory Method leaves the surrounding logic exactly where it is and hands the ' +
-        '<code>new</code> to a subclass.</p>' +
+        '<p>Every new monster means editing this loop. Factory Method moves the <code>new</code> ' +
+        'into a method of its own, and lets each kind of dungeon override it:</p>' +
+        '<pre class="snippet">abstract class Dungeon {\n' +
+        '  abstract factoryMethod(): Monster;   // each subclass fills this in\n\n' +
+        '  spawnWave(size: number): Monster[] {\n' +
+        '    // the same loop, calling this.factoryMethod()\n' +
+        '  }\n' +
+        '}\n\n' +
+        'class GoblinCave extends Dungeon {\n' +
+        '  factoryMethod(): Monster { return new Goblin(); }\n' +
+        '}</pre>' +
+        '<p>The loop is written once and never names a monster. A new monster is a new subclass, ' +
+        'not an edit.</p>' +
         '<h3>The cast</h3>' +
         '<table>' +
-        '<tr><th>Product</th><td>The type every other role deals in, so none of them names a ' +
-          'concrete class. — <code>Coffee</code></td></tr>' +
-        '<tr><th>Concrete Product</th><td>One real implementation. — <code>Espresso</code>, ' +
-          '<code>ColdBrew</code></td></tr>' +
+        '<tr><th>Product</th><td>The type the factory method returns. — <code>Monster</code></td></tr>' +
+        '<tr><th>Concrete Product</th><td>One real implementation. — <code>Goblin</code>, ' +
+          '<code>Dragon</code></td></tr>' +
         '<tr><th>Creator</th><td>Declares the factory method without implementing it, and uses it ' +
-          'in logic of its own. — <code>CoffeeStand</code></td></tr>' +
+          'in logic of its own. — <code>Dungeon</code></td></tr>' +
         '<tr><th>Concrete Creator</th><td>Overrides the factory method to return one concrete ' +
-          'product, and does nothing else. — <code>EspressoBar</code>, ' +
-          '<code>ColdBrewCart</code></td></tr>' +
-        '<tr><th>Client</th><td>Holds a creator, calls its operations, never sees a concrete ' +
+          'product, and does nothing else. — <code>GoblinCave</code>, <code>DragonLair</code></td></tr>' +
+        '<tr><th>Client</th><td>Holds a creator, calls its methods, never sees a concrete ' +
           'product. — your code at the bottom of the file</td></tr>' +
         '</table>' +
         '<h3>Reach for it when…</h3>' +
         '<ul><li>a class does useful work around creating something, but shouldn\'t know ' +
           '<i>which</i> something</li>' +
-        '<li>you want a new variant to be a new subclass rather than an edit to a ' +
-          '<code>switch</code></li></ul>' +
+        '<li>you want a new variant to be a new subclass rather than an edit to an ' +
+          '<code>if</code> or <code>switch</code></li></ul>' +
         '<h3>…and skip it when</h3>' +
-        '<p>nothing surrounds the creation. A function that returns the right class — a ' +
-        '<i>simple factory</i> — is then simpler and more honest. That function is what people ' +
-        'usually mean by "a factory", and it is <b>not</b> this pattern: the difference is the ' +
-        'creator\'s own logic, and that a subclass makes the choice.</p>' +
+        '<p>nothing surrounds the creation. A plain <code>makeMonster(kind)</code> function with a ' +
+        '<code>switch</code> — a <i>simple factory</i> — is then simpler. It is what people often ' +
+        'mean by "a factory", but it is <b>not</b> this pattern: here a <b>subclass</b> makes the ' +
+        'choice, and the base class has work of its own around it.</p>' +
         '<p>You will build the four roles in the order above — each step explains one, then ' +
         'checks it.</p>',
       howto: 'Write your code in <code>factory-method.ts</code> beside this panel. Every save ' +
@@ -129,39 +140,41 @@ module.exports = {
         { name: 'design-patterns-glossary.md', label: 'Design-patterns glossary' }
       ],
       finale: '🎉 <b>All four roles built.</b>' +
-        '<p><b>Try it out.</b> The loop below never names a drink, and never asks which stand it is ' +
-        'holding:</p>' +
-        '<pre class="snippet">const stands: CoffeeStand[] = [new EspressoBar(), new ColdBrewCart()];\n\n' +
-        'for (const stand of stands) {\n' +
-        '  console.log(stand.serve());\n' +
-        '}</pre>' +
+        '<p><b>Try it out.</b> <code>enter()</code> never names a monster, and never asks which ' +
+        'dungeon it was handed:</p>' +
+        '<pre class="snippet">function enter(dungeon: Dungeon): void {\n' +
+        '  const wave = dungeon.spawnWave(3);\n' +
+        '  const damage = wave.reduce((total, monster) =&gt; total + monster.damage, 0);\n' +
+        '  console.log(`${wave[0].name} wave: ${damage} damage per turn`);\n' +
+        '}\n\n' +
+        'enter(new GoblinCave());\n' +
+        'enter(new DragonLair());</pre>' +
         '<p>Run it: <code>node factory-method/factory-method.ts</code>.</p>' +
         '<p><b>To make it stick:</b></p>' +
         '<ul style="margin:8px 0 0; padding-left:18px;">' +
-        '<li><b>Now:</b> add a third stand and watch the loop pick it up untouched. Nothing above ' +
-          'the new class should need a line changed.</li>' +
-        '<li><b>Next:</b> answer this in your own words: what does the creator get that a plain ' +
-          '<code>makeCoffee(kind)</code> function does not? Look at what <code>serve()</code> does ' +
-          '<i>around</i> the <code>brew()</code> call — if you can\'t point at anything, the ' +
-          'function is the better design.</li>' +
-        '<li><b>Then:</b> say from memory how this differs from Abstract Factory. One product ' +
-          'chosen by subclass, or a family of products that must match?</li>' +
+        '<li><b>Now:</b> add a <code>Spider</code> and a <code>SpiderNest</code>, and pass it to ' +
+          '<code>enter()</code>. Nothing above the new classes should need a line changed.</li>' +
+        '<li><b>Next:</b> rename <code>factoryMethod()</code> to <code>createMonster()</code> — what ' +
+          'real code would call it. Still the pattern: the role makes it a factory method, not the ' +
+          'name.</li>' +
+        '<li><b>Then:</b> answer in your own words: what does <code>Dungeon</code> give you that a ' +
+          '<code>makeMonster(kind)</code> function does not? Point at <code>spawnWave()</code>.</li>' +
         '<li><b>In ~2 days:</b> rebuild the file cold. Spaced retrieval beats rereading.</li></ul>'
     },
 
-    // The Coffee interface is erased at runtime, so step 1 is checked against
+    // The Monster interface is erased at runtime, so step 1 is checked against
     // the source; everything below is a class and can be exercised directly.
-    captures: ['Espresso', 'ColdBrew', 'CoffeeStand', 'EspressoBar', 'ColdBrewCart'],
+    captures: ['Goblin', 'Dragon', 'Dungeon', 'GoblinCave', 'DragonLair'],
 
     // What each concrete product should contain. Fields, not formatted text.
     expected: {
-      espresso: { name: 'espresso',  ounces: 1,  caffeineMg: 64 },
-      coldBrew: { name: 'cold brew', ounces: 12, caffeineMg: 200 }
+      goblin: { name: 'goblin', health: 30,  damage: 5 },
+      dragon: { name: 'dragon', health: 300, damage: 50 }
     },
 
     scaffold: [
       '/**',
-      ' * THE FACTORY METHOD PATTERN - coffee-stand edition',
+      ' * THE FACTORY METHOD PATTERN - dungeon edition',
       ' * Follow the steps in the left panel. Run checks: Ctrl+Alt+Enter.',
       ' */',
       '',
@@ -184,33 +197,30 @@ module.exports = {
         title: 'The Product interface',
         chip: 'role: Product',
         body:
-          '<p>The <b>Product</b> is what gets created — but as an <i>interface</i>, not a class. That ' +
-          'is the point of the whole pattern: every other role deals in this type, so nobody has to ' +
-          'name a concrete drink.</p>' +
-          '<p><b>Write</b> <code>interface Coffee</code> with three members:</p><ul>' +
+          '<p>The <b>Product</b> is the type the factory method returns. It is an ' +
+          '<i>interface</i>, so the rest of the code can say "a monster" without naming which ' +
+          'one.</p>' +
+          '<p><b>Write</b> <code>interface Monster</code> with three members:</p><ul>' +
           '<li><code>name: string</code></li>' +
-          '<li><code>ounces: number</code></li>' +
-          '<li><code>caffeineMg: number</code></li></ul>' +
-          '<p class="why">Data only — no <code>prepare()</code>, no <code>describe()</code>. A ' +
-          'product needs behaviour only when the domain gives it some, and inventing a method here ' +
-          'would teach you nothing about creation.</p>' +
+          '<li><code>health: number</code></li>' +
+          '<li><code>damage: number</code></li></ul>' +
           '<p><b>Checkpoint:</b> run checks. Nothing to log yet — an interface is erased at compile ' +
           'time, so this step is verified by reading your <i>source text</i>.</p>',
         checks: [
           {
-            name: 'interface Coffee declared, with all three members',
+            name: 'interface Monster declared, with all three members',
             run: function (c) {
-              if (!/interface\s+Coffee\b/.test(c.clean)) {
-                return 'Declare `interface Coffee { name: string; ounces: number; caffeineMg: number; }`. ' +
+              if (!/interface\s+Monster\b/.test(c.clean)) {
+                return 'Declare `interface Monster { name: string; health: number; damage: number; }`. ' +
                   '(Interfaces are erased at compile time, so this check reads your source text — ' +
                   'there is nothing left of one at runtime!)';
               }
-              var m = c.clean.match(/interface\s+Coffee\s*\{([\s\S]*?)\}/);
+              var m = c.clean.match(/interface\s+Monster\s*\{([\s\S]*?)\}/);
               if (!m) return 'Could not read the interface body.';
-              var missing = ['name', 'ounces', 'caffeineMg'].filter(function (f) {
+              var missing = ['name', 'health', 'damage'].filter(function (f) {
                 return !(new RegExp('\\b' + f + '\\s*:')).test(m[1]);
               });
-              if (missing.length) return 'Coffee is missing: ' + missing.join(', ');
+              if (missing.length) return 'Monster is missing: ' + missing.join(', ');
             }
           }
         ]
@@ -220,124 +230,110 @@ module.exports = {
         title: 'Concrete Products',
         chip: 'role: Concrete Product',
         body:
-          '<p>Two drinks, each a class that <code>implements Coffee</code> with its values baked in. ' +
-          '<b>Write both:</b></p><ul>' +
-          '<li><code>Espresso</code> — <code>\'espresso\'</code>, 1 oz, 64 mg</li>' +
-          '<li><code>ColdBrew</code> — <code>\'cold brew\'</code>, 12 oz, 200 mg</li></ul>' +
-          '<p class="why"><code>name</code> is a display string, so the checks compare it loosely — ' +
-          '<code>\'Cold Brew\'</code> and <code>\'cold brew\'</code> both pass, and your spelling is ' +
-          'what shows up in the log below. The two numbers are compared exactly.</p>' +
+          '<p>Two monsters, each a class that <code>implements Monster</code> with its values ' +
+          'baked in. <b>Write both:</b></p><ul>' +
+          '<li><code>Goblin</code> — <code>\'goblin\'</code>, 30 health, 5 damage</li>' +
+          '<li><code>Dragon</code> — <code>\'dragon\'</code>, 300 health, 50 damage</li></ul>' +
           '<details class="hint"><summary>Hint — the shape of one</summary>' +
-          '<pre class="snippet">class Espresso implements Coffee {\n' +
-          '  name = \'espresso\';\n' +
-          '  ounces = 1;\n' +
-          '  caffeineMg = 64;\n' +
-          '}</pre>' +
-          '<p class="why">Field initializers, no constructor: there is nothing to pass in. ' +
-          'TypeScript infers <code>string</code> and <code>number</code>, which is exactly what ' +
-          '<code>Coffee</code> asks for.</p></details>' +
-          '<p class="why">These are the only two places in the file where a concrete drink is ' +
-          'spelled out. Everything from here on says <code>Coffee</code>.</p>' +
+          '<pre class="snippet">class Goblin implements Monster {\n' +
+          '  name = \'goblin\';\n' +
+          '  health = 30;\n' +
+          '  damage = 5;\n' +
+          '}</pre></details>' +
+          '<p class="why"><code>name</code> is compared loosely — <code>\'Goblin\'</code> passes ' +
+          'too. The numbers are compared exactly.</p>' +
           '<p><b>Checkpoint:</b></p>' +
-          '<pre class="snippet">console.log(new Espresso());\n' +
-          'console.log(new ColdBrew());</pre>' +
-          '<div class="expected">Espresso { name: \'espresso\', ounces: 1, caffeineMg: 64 }\n' +
-          'ColdBrew { name: \'cold brew\', ounces: 12, caffeineMg: 200 }</div>',
+          '<pre class="snippet">console.log(new Goblin());\n' +
+          'console.log(new Dragon());</pre>' +
+          '<div class="expected">Goblin { name: \'goblin\', health: 30, damage: 5 }\n' +
+          'Dragon { name: \'dragon\', health: 300, damage: 50 }</div>',
         checks: [
           {
-            name: 'both drinks implement Coffee',
+            name: 'both monsters implement Monster',
             run: function (c) {
-              var names = ['Espresso', 'ColdBrew'];
+              var names = ['Goblin', 'Dragon'];
               for (var i = 0; i < names.length; i++) {
                 var n = names[i];
-                var declared = new RegExp('class\\s+' + n + '\\s+implements\\s+Coffee\\b').test(c.clean);
+                var declared = new RegExp('class\\s+' + n + '\\s+implements\\s+Monster\\b').test(c.clean);
                 if (!declared || typeof c.g[n] !== 'function') {
-                  return 'Declare `class ' + n + ' implements Coffee`.';
+                  return 'Declare `class ' + n + ' implements Monster`.';
                 }
               }
             }
           },
           {
-            name: 'each drink carries its own values',
+            name: 'each monster carries its own values',
             run: function (c) {
-              return cupWrong(new c.g.Espresso(), c.expect.espresso, 'new Espresso()') ||
-                cupWrong(new c.g.ColdBrew(), c.expect.coldBrew, 'new ColdBrew()');
+              return monsterWrong(new c.g.Goblin(), c.expect.goblin, 'new Goblin()') ||
+                monsterWrong(new c.g.Dragon(), c.expect.dragon, 'new Dragon()');
             }
           }
         ]
       },
 
       {
-        title: 'The Creator',
+        title: 'The Creator and its factory method',
         chip: 'role: Creator',
         body:
-          '<p>Here is the role that gives the pattern its name. The <b>Creator</b> declares a ' +
-          '<i>factory method</i> it does not implement, and then uses it. <b>Write</b> ' +
-          '<code>abstract class CoffeeStand</code> with:</p><ul>' +
-          '<li><code>cupsServed = 0</code></li>' +
-          '<li><code>abstract brew(): Coffee;</code> — the <b>factory method</b>. No body: this ' +
-            'class does not know what it sells.</li>' +
-          '<li><code>serve(): Coffee</code> — calls <code>this.brew()</code>, adds one to ' +
-            '<code>cupsServed</code>, returns the cup</li></ul>' +
-          '<p class="why">Read <code>serve()</code> again: it is ordinary logic every stand ' +
-          'inherits, wrapped around a creation step it delegates. <i>That</i> is why the Creator is ' +
-          'a class and not a <code>makeCoffee(kind)</code> function — the function has nowhere to ' +
-          'put the tally, and no way to be extended without editing it.</p>' +
-          '<p class="why">⚠ <code>abstract</code> is a type-level word only. It survives Node\'s ' +
-          'stripping (the modifier and the bodiless method both vanish), so ' +
-          '<code>new CoffeeStand()</code> would happily <i>run</i> — only the type-checker stops ' +
-          'you. Same lesson as <code>readonly</code> in Builder: types are gone at runtime, which is ' +
-          'why this panel refuses to grade behaviour until the editor is clean.</p>' +
-          '<details class="hint"><summary>Hint — serve()</summary>' +
-          '<pre class="snippet">serve(): Coffee {\n' +
-          '  const cup = this.brew();\n' +
-          '  this.cupsServed++;\n' +
-          '  return cup;\n' +
+          '<p>The <b>Creator</b> is a base class with real work to do — here, spawning a wave of ' +
+          'monsters. It needs a new monster for every slot in the wave but doesn\'t know which kind, ' +
+          'so it declares a <b>factory method</b> and leaves the body to its subclasses.</p>' +
+          '<p><b>Write</b> <code>abstract class Dungeon</code> with:</p><ul>' +
+          '<li><code>abstract factoryMethod(): Monster;</code> — the factory method. No body: a ' +
+            'dungeon doesn\'t know what lives in it.</li>' +
+          '<li><code>spawnWave(size: number): Monster[]</code> — calls ' +
+            '<code>this.factoryMethod()</code> <code>size</code> times and returns the monsters in ' +
+            'an array.</li></ul>' +
+          '<details class="hint"><summary>Hint — spawnWave()</summary>' +
+          '<pre class="snippet">spawnWave(size: number): Monster[] {\n' +
+          '  const wave: Monster[] = [];\n' +
+          '  for (let i = 0; i &lt; size; i++) {\n' +
+          '    wave.push(this.factoryMethod());\n' +
+          '  }\n' +
+          '  return wave;\n' +
           '}</pre></details>' +
-          '<p><b>Checkpoint:</b> run checks. Nothing to instantiate yet — an abstract class needs a ' +
-          'subclass, which is step 4. The checker builds a throwaway one of its own to test your ' +
-          '<code>serve()</code>.</p>',
+          '<p class="why">The name <code>factoryMethod()</code> spells out the role so you can\'t ' +
+          'miss it. Real code names it for what it makes — <code>createMonster()</code> — and the ' +
+          'pattern is the same.</p>' +
+          '<p class="why">⚠ <code>abstract</code> only exists for the type-checker. Node erases it, ' +
+          'so <code>new Dungeon()</code> would still <i>run</i> — which is why the checks wait for ' +
+          'an editor with no red squiggles.</p>' +
+          '<p><b>Checkpoint:</b> run checks. Nothing to create yet — an abstract class needs a ' +
+          'subclass, which is step 4. The checker makes a throwaway one to test your ' +
+          '<code>spawnWave()</code>.</p>',
         checks: [
           {
-            name: 'abstract class CoffeeStand declares an abstract brew()',
+            name: 'abstract class Dungeon declares an abstract factoryMethod()',
             run: function (c) {
-              if (!/abstract\s+class\s+CoffeeStand\b/.test(c.clean)) {
-                return 'Declare `abstract class CoffeeStand`.';
+              if (!/abstract\s+class\s+Dungeon\b/.test(c.clean)) {
+                return 'Declare `abstract class Dungeon`.';
               }
-              if (!/abstract\s+brew\s*\(\s*\)\s*:\s*Coffee\b/.test(c.clean)) {
-                return 'Declare the factory method with no body: `abstract brew(): Coffee;`';
+              if (!/abstract\s+factoryMethod\s*\(\s*\)\s*:\s*Monster\b/.test(c.clean)) {
+                return 'Declare the factory method with no body: `abstract factoryMethod(): Monster;`';
               }
-              if (typeof c.g.CoffeeStand !== 'function') return 'No CoffeeStand class found yet.';
+              if (typeof c.g.Dungeon !== 'function') return 'No Dungeon class found yet.';
             }
           },
           {
-            name: 'serve() calls this.brew() and hands back that cup',
+            name: 'spawnWave() calls this.factoryMethod() once per monster',
             run: function (c) {
-              var p = probeStand(c);
-              if (typeof p.stand.serve !== 'function') return 'No serve() method on CoffeeStand yet.';
-              var cup = p.stand.serve();
-              if (p.made.length !== 1) {
-                return 'serve() should call this.brew() exactly once (it called it ' +
-                  p.made.length + ' times). The creator must not construct a drink itself.';
+              var p = probeDungeon(c);
+              if (typeof p.dungeon.spawnWave !== 'function') return 'No spawnWave() method on Dungeon yet.';
+              var wave = p.dungeon.spawnWave(3);
+              if (!Array.isArray(wave)) {
+                return 'spawnWave(3) should return an array of monsters, but returned ' +
+                  JSON.stringify(wave) + '.';
               }
-              if (cup !== p.made[0]) {
-                return 'serve() should return the very cup this.brew() produced.';
+              if (p.made.length === 0) {
+                return 'spawnWave(3) never called this.factoryMethod(). The dungeon must not create a ' +
+                  'monster itself — that choice belongs to the subclass.';
               }
-            }
-          },
-          {
-            name: 'cupsServed counts the cups',
-            run: function (c) {
-              var p = probeStand(c);
-              if (p.stand.cupsServed !== 0) {
-                return 'cupsServed should start at 0 but was ' + JSON.stringify(p.stand.cupsServed) + '.';
+              if (p.made.length !== 3) {
+                return 'spawnWave(3) should call this.factoryMethod() 3 times — once per monster — ' +
+                  'but called it ' + p.made.length + ' time' + (p.made.length === 1 ? '' : 's') + '.';
               }
-              p.stand.serve();
-              p.stand.serve();
-              if (p.stand.cupsServed !== 2) {
-                return 'After two serve() calls cupsServed should be 2 but was ' +
-                  JSON.stringify(p.stand.cupsServed) + '. (This tally is the creator\'s own logic — ' +
-                  'the reason it is a class and not a bare function.)';
+              if (wave.length !== 3 || wave.some(function (m, i) { return m !== p.made[i]; })) {
+                return 'spawnWave(3) should return the 3 monsters this.factoryMethod() made.';
               }
             }
           }
@@ -348,93 +344,83 @@ module.exports = {
         title: 'Concrete Creators',
         chip: 'role: Concrete Creator',
         body:
-          '<p>Each <b>Concrete Creator</b> overrides the factory method to return one concrete ' +
-          'product — and that is <i>all</i> it does. <b>Write both:</b></p><ul>' +
-          '<li><code>class EspressoBar extends CoffeeStand</code> — <code>brew()</code> returns a ' +
-            'new <code>Espresso</code></li>' +
-          '<li><code>class ColdBrewCart extends CoffeeStand</code> — <code>brew()</code> returns a ' +
-            'new <code>ColdBrew</code></li></ul>' +
-          '<p class="why">Note the return type: <code>brew(): Coffee</code>, not ' +
-          '<code>brew(): Espresso</code>. Callers are promised a <code>Coffee</code>; narrowing the ' +
-          'promise invites them to depend on the drink. Note also what neither class touches — ' +
-          '<code>serve()</code> and <code>cupsServed</code> are inherited untouched.</p>' +
-          '<p class="why">And <code>brew()</code> returns a <b>new</b> cup every call. A stored cup ' +
-          'handed out twice is a different pattern (and a bug here) — two customers would share one ' +
-          'drink.</p>' +
+          '<p>Each <b>Concrete Creator</b> extends <code>Dungeon</code> and overrides ' +
+          '<code>factoryMethod()</code> to return one kind of monster. That is <i>all</i> it does — ' +
+          '<code>spawnWave()</code> is inherited. <b>Write both:</b></p><ul>' +
+          '<li><code>class GoblinCave extends Dungeon</code> — <code>factoryMethod()</code> returns ' +
+            '<code>new Goblin()</code></li>' +
+          '<li><code>class DragonLair extends Dungeon</code> — <code>factoryMethod()</code> returns ' +
+            '<code>new Dragon()</code></li></ul>' +
+          '<p class="why">Keep the return type <code>Monster</code>, not <code>Goblin</code>: ' +
+          'callers were promised a monster and shouldn\'t start depending on which one. And return a ' +
+          '<b>new</b> monster on every call — a wave that reuses one goblin <i>is</i> one goblin: hit ' +
+          'it and the whole wave loses health.</p>' +
           '<p><b>Checkpoint:</b></p>' +
-          '<pre class="snippet">const bar = new EspressoBar();\n' +
-          'const cart = new ColdBrewCart();\n\n' +
-          'console.log(bar.serve());\n' +
-          'console.log(cart.serve());\n' +
-          'console.log(bar.cupsServed, cart.cupsServed);</pre>' +
-          '<div class="expected">Espresso { name: \'espresso\', ounces: 1, caffeineMg: 64 }\n' +
-          'ColdBrew { name: \'cold brew\', ounces: 12, caffeineMg: 200 }\n' +
-          '1 1</div>',
+          '<pre class="snippet">const goblins = new GoblinCave().spawnWave(2);\n' +
+          'goblins[0].health -= 10;   // hit the first goblin\n\n' +
+          'console.log(goblins[0].health, goblins[1].health);\n' +
+          'console.log(new DragonLair().spawnWave(1));</pre>' +
+          '<div class="expected">20 30\n' +
+          '[ Dragon { name: \'dragon\', health: 300, damage: 50 } ]</div>' +
+          '<p class="why">Only the goblin you hit lost health — two monsters, not one.</p>',
         checks: [
           {
-            name: 'both stands extend CoffeeStand',
+            name: 'both dungeons extend Dungeon',
             run: function (c) {
-              var names = ['EspressoBar', 'ColdBrewCart'];
+              var names = ['GoblinCave', 'DragonLair'];
               for (var i = 0; i < names.length; i++) {
                 var n = names[i];
                 if (typeof c.g[n] !== 'function') return 'No ' + n + ' class found yet.';
-                if (!new RegExp('class\\s+' + n + '\\s+extends\\s+CoffeeStand\\b').test(c.clean)) {
-                  return 'Declare `class ' + n + ' extends CoffeeStand`.';
+                if (!new RegExp('class\\s+' + n + '\\s+extends\\s+Dungeon\\b').test(c.clean)) {
+                  return 'Declare `class ' + n + ' extends Dungeon`.';
                 }
-                if (!(new c.g[n]() instanceof c.g.CoffeeStand)) {
-                  return n + ' should be a CoffeeStand — extend it rather than re-implementing it.';
+                if (!(new c.g[n]() instanceof c.g.Dungeon)) {
+                  return n + ' should be a Dungeon — extend it rather than re-implementing it.';
                 }
               }
             }
           },
           {
-            name: 'brew() still promises a Coffee, not a concrete drink',
+            name: 'factoryMethod() still promises a Monster',
             run: function (c) {
-              var m = c.clean.match(/brew\s*\(\s*\)\s*:\s*(Espresso|ColdBrew)\b/);
+              var m = c.clean.match(/factoryMethod\s*\(\s*\)\s*:\s*(Goblin|Dragon)\b/);
               if (m) {
-                return 'One brew() is annotated `: ' + m[1] + '`. Keep the promise as ' +
-                  '`brew(): Coffee` — narrowing it lets callers start depending on the drink, ' +
-                  'which is the coupling the pattern exists to remove.';
+                return 'One factoryMethod() is annotated `: ' + m[1] + '`. Keep the promise as ' +
+                  '`factoryMethod(): Monster` — narrowing it lets callers start depending on the ' +
+                  'concrete monster, which is the coupling the pattern exists to remove.';
               }
             }
           },
           {
-            name: 'each brew() returns its own drink',
+            name: 'each factoryMethod() returns its own monster',
             run: function (c) {
-              var bar = new c.g.EspressoBar();
-              var cart = new c.g.ColdBrewCart();
-              var msg = cupWrong(bar.brew(), c.expect.espresso, 'EspressoBar.brew()') ||
-                cupWrong(cart.brew(), c.expect.coldBrew, 'ColdBrewCart.brew()');
-              if (msg) return msg;
-              if (!(bar.brew() instanceof c.g.Espresso)) {
-                return 'EspressoBar.brew() should return `new Espresso()`.';
-              }
-              if (!(cart.brew() instanceof c.g.ColdBrew)) {
-                return 'ColdBrewCart.brew() should return `new ColdBrew()`.';
+              var pairs = [['GoblinCave', 'Goblin', c.expect.goblin], ['DragonLair', 'Dragon', c.expect.dragon]];
+              for (var i = 0; i < pairs.length; i++) {
+                var made = new c.g[pairs[i][0]]().factoryMethod();
+                var msg = monsterWrong(made, pairs[i][2], pairs[i][0] + '.factoryMethod()');
+                if (msg) return msg;
+                if (!(made instanceof c.g[pairs[i][1]])) {
+                  return pairs[i][0] + '.factoryMethod() should return `new ' + pairs[i][1] + '()`.';
+                }
               }
             }
           },
           {
-            name: 'brew() makes a fresh cup every time',
+            name: 'spawnWave() gets a separate monster for every slot',
             run: function (c) {
-              var bar = new c.g.EspressoBar();
-              if (bar.brew() === bar.brew()) {
-                return 'brew() returned the same object twice — two customers would be sharing one ' +
-                  'drink. Construct a new one on each call.';
-              }
-            }
-          },
-          {
-            name: 'the inherited serve() works on both stands',
-            run: function (c) {
-              var bar = new c.g.EspressoBar();
-              var cart = new c.g.ColdBrewCart();
-              var msg = cupWrong(bar.serve(), c.expect.espresso, 'EspressoBar.serve()') ||
-                cupWrong(cart.serve(), c.expect.coldBrew, 'ColdBrewCart.serve()');
-              if (msg) return msg;
-              if (bar.cupsServed !== 1 || cart.cupsServed !== 1) {
-                return 'Each stand keeps its own tally: after one serve() each, both cupsServed ' +
-                  'should be 1 (got ' + bar.cupsServed + ' and ' + cart.cupsServed + ').';
+              var pairs = [['GoblinCave', c.expect.goblin], ['DragonLair', c.expect.dragon]];
+              for (var i = 0; i < pairs.length; i++) {
+                var what = 'new ' + pairs[i][0] + '().spawnWave(2)';
+                var wave = new c.g[pairs[i][0]]().spawnWave(2);
+                if (!Array.isArray(wave) || wave.length !== 2) {
+                  return what + ' should return 2 monsters, but returned ' + JSON.stringify(wave) + '.';
+                }
+                var msg = monsterWrong(wave[0], pairs[i][1], what + '[0]');
+                if (msg) return msg;
+                if (wave[0] === wave[1]) {
+                  return what + ' returned the same object twice — hit one and both lose health. ' +
+                    'factoryMethod() must create a new monster on every call.';
+                }
               }
             }
           }
@@ -448,16 +434,17 @@ module.exports = {
         options: ['in the creator, unimplemented', 'in the product, as a field',
                   'in the client, as a helper', 'in a module, as a function'],
         answer: 0,
-        explain: 'The creator declares it and calls it; subclasses decide what it returns. That ' +
-          'inversion is the pattern — a standalone helper function is a "simple factory", not this.'
+        explain: 'The creator declares it and calls it; subclasses decide what it returns. A ' +
+          'standalone helper function is a "simple factory", not this pattern.'
       },
       {
-        q: 'What does the creator\'s <code>serve()</code> know about Espresso?',
-        options: ['nothing at all', 'only its name',
-                  'only its class', 'only its size'],
+        q: 'To add spiders, living in a spider nest, you…',
+        options: ['add two classes, edit nothing', 'add a case to spawnWave()',
+                  'add a field to Monster', 'add a method to Dungeon'],
         answer: 0,
-        explain: 'It deals in <code>Coffee</code>. Every concrete drink is named in exactly one ' +
-          'place — the concrete creator that returns it.'
+        explain: 'A <code>Spider</code>, and a <code>SpiderNest</code> whose ' +
+          '<code>factoryMethod()</code> returns one. <code>Monster</code>, <code>Dungeon</code> and ' +
+          '<code>spawnWave()</code> stay untouched — that is what the pattern buys.'
       },
       {
         q: 'Abstract Factory differs from Factory Method by creating…',

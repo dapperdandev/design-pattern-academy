@@ -71,8 +71,10 @@ surrounding logic is what earns the role — a creator that only calls `new` sho
 shared stays in the creator.
 
 **Factory method**
-: The method declared where it is *used* and implemented where the choice is *known*. Returns
-the product interface, and a fresh product on every call.
+: A method whose only job is to create and return a product — declared where it is *used* and
+implemented where the choice is *known*. Returns the product interface, and a fresh product on
+every call. Real code names it for what it makes (`createMonster()`); the lesson calls it
+`factoryMethod()` to name the role.
 
 **Concrete Product**
 : One real implementation of the product interface — named in exactly one place, the concrete

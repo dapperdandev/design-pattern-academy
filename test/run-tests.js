@@ -456,60 +456,62 @@ section('== grading: factory method ==');
 const factoryDef = require(path.join(ROOT, 'exercises/factory-method.js'));
 
 const FACTORY_SOLUTION = `
-interface Coffee {
+interface Monster {
   name: string;
-  ounces: number;
-  caffeineMg: number;
+  health: number;
+  damage: number;
 }
 
-class Espresso implements Coffee {
-  name = 'espresso';
-  ounces = 1;
-  caffeineMg = 64;
+class Goblin implements Monster {
+  name = 'goblin';
+  health = 30;
+  damage = 5;
 }
 
-class ColdBrew implements Coffee {
-  name = 'cold brew';
-  ounces = 12;
-  caffeineMg = 200;
+class Dragon implements Monster {
+  name = 'dragon';
+  health = 300;
+  damage = 50;
 }
 
-abstract class CoffeeStand {
-  cupsServed = 0;
+abstract class Dungeon {
+  abstract factoryMethod(): Monster;
 
-  abstract brew(): Coffee;
-
-  serve(): Coffee {
-    const cup = this.brew();
-    this.cupsServed++;
-    return cup;
+  spawnWave(size: number): Monster[] {
+    const wave: Monster[] = [];
+    for (let i = 0; i < size; i++) {
+      wave.push(this.factoryMethod());
+    }
+    return wave;
   }
 }
 
-class EspressoBar extends CoffeeStand {
-  brew(): Coffee {
-    return new Espresso();
+class GoblinCave extends Dungeon {
+  factoryMethod(): Monster {
+    return new Goblin();
   }
 }
 
-class ColdBrewCart extends CoffeeStand {
-  brew(): Coffee {
-    return new ColdBrew();
+class DragonLair extends Dungeon {
+  factoryMethod(): Monster {
+    return new Dragon();
   }
 }
 
-const bar = new EspressoBar();
-const cart = new ColdBrewCart();
+const goblins = new GoblinCave().spawnWave(2);
+goblins[0].health -= 10;
 
-console.log(bar.serve());
-console.log(cart.serve());
+console.log(goblins[0].health, goblins[1].health);
+console.log(new DragonLair().spawnWave(1));
 
-const stands: CoffeeStand[] = [bar, cart];
-for (const stand of stands) {
-  console.log(stand.serve().name);
+function enter(dungeon: Dungeon): void {
+  const wave = dungeon.spawnWave(3);
+  const damage = wave.reduce((total, monster) => total + monster.damage, 0);
+  console.log(\`\${wave[0].name} wave: \${damage} damage per turn\`);
 }
 
-console.log(bar.cupsServed, cart.cupsServed);
+enter(new GoblinCave());
+enter(new DragonLair());
 `;
 
 test('factory: the starting scaffold fails step 1 cleanly', () => {
@@ -530,30 +532,29 @@ test('factory: the reference solution passes every step and every check', () => 
 test('factory: logged output matches what `node` prints', () => {
   const r = runChecks(factoryDef, FACTORY_SOLUTION);
   assert.deepEqual(r.logs, [
-    "Espresso { name: 'espresso', ounces: 1, caffeineMg: 64 }",
-    "ColdBrew { name: 'cold brew', ounces: 12, caffeineMg: 200 }",
-    'espresso',
-    'cold brew',
-    '2 2'
+    '20 30',
+    "[ Dragon { name: 'dragon', health: 300, damage: 50 } ]",
+    'goblin wave: 15 damage per turn',
+    'dragon wave: 150 damage per turn'
   ]);
 });
 
-test('factory: a creator that brews for itself instead of delegating is caught', () => {
-  const r = runChecks(factoryDef,
-    FACTORY_SOLUTION.replace('const cup = this.brew();', 'const cup = new Espresso();'));
-  assert.equal(r.steps[2].passed, false);
-  assert.match(r.steps[2].checks.find((c) => !c.pass).message, /should call this\.brew\(\)/);
+test('factory: the method is literally named for its role', () => {
+  assert.match(factoryDef.meta.intro, /factoryMethod\(\)/);
+  assert.match(factoryDef.steps[2].body, /abstract factoryMethod\(\): Monster;/);
 });
 
-test('factory: the creator\'s own logic is exercised — a missing tally is caught', () => {
-  const r = runChecks(factoryDef, FACTORY_SOLUTION.replace('    this.cupsServed++;\n', ''));
+test('factory: a creator that creates for itself instead of delegating is caught', () => {
+  const r = runChecks(factoryDef,
+    FACTORY_SOLUTION.replace('wave.push(this.factoryMethod());', 'wave.push(new Goblin());'));
   assert.equal(r.steps[2].passed, false);
+  assert.match(r.steps[2].checks.find((c) => !c.pass).message, /never called this\.factoryMethod\(\)/);
 });
 
 test('factory: a factory method handing out a stored product is caught', () => {
   const r = runChecks(factoryDef, FACTORY_SOLUTION.replace(
-    'class EspressoBar extends CoffeeStand {\n  brew(): Coffee {\n    return new Espresso();\n  }\n}',
-    'class EspressoBar extends CoffeeStand {\n  private cup: Coffee = new Espresso();\n  brew(): Coffee {\n    return this.cup;\n  }\n}'
+    'class GoblinCave extends Dungeon {\n  factoryMethod(): Monster {\n    return new Goblin();\n  }\n}',
+    'class GoblinCave extends Dungeon {\n  private goblin: Monster = new Goblin();\n  factoryMethod(): Monster {\n    return this.goblin;\n  }\n}'
   ));
   assert.equal(r.steps[3].passed, false);
   assert.match(r.steps[3].checks.find((c) => !c.pass).message, /same object twice/);
@@ -561,20 +562,20 @@ test('factory: a factory method handing out a stored product is caught', () => {
 
 test('factory: display names compare loosely, numbers exactly', () => {
   const titleCased = FACTORY_SOLUTION
-    .replace("name = 'espresso';", "name = 'Espresso';")
-    .replace("name = 'cold brew';", "name = 'Cold Brew';");
+    .replace("name = 'goblin';", "name = 'Goblin';")
+    .replace("name = 'dragon';", "name = 'DRAGON';");
   const r = runChecks(factoryDef, titleCased);
   assert.equal(r.steps.filter((s) => s.passed).length, factoryDef.steps.length,
     'capitalisation is the learner\'s business, not a check\'s');
 
-  const wrongSize = runChecks(factoryDef, FACTORY_SOLUTION.replace('ounces = 1;', 'ounces = 2;'));
-  assert.equal(wrongSize.steps[1].passed, false, 'the numbers are still exact');
+  const wrongHealth = runChecks(factoryDef, FACTORY_SOLUTION.replace('health = 30;', 'health = 31;'));
+  assert.equal(wrongHealth.steps[1].passed, false, 'the numbers are still exact');
 });
 
 test('factory: a factory method narrowed to the concrete product is caught', () => {
   const r = runChecks(factoryDef, FACTORY_SOLUTION.replace(
-    'class ColdBrewCart extends CoffeeStand {\n  brew(): Coffee {',
-    'class ColdBrewCart extends CoffeeStand {\n  brew(): ColdBrew {'
+    'class DragonLair extends Dungeon {\n  factoryMethod(): Monster {',
+    'class DragonLair extends Dungeon {\n  factoryMethod(): Dragon {'
   ));
   assert.equal(r.steps[3].passed, false);
 });
@@ -764,7 +765,7 @@ test('readonly still runs — proof that gating on VS Code type errors is requir
 });
 
 test('`abstract` still runs — the same lesson as readonly, one exercise later', () => {
-  const r = runChecks(factoryDef, FACTORY_SOLUTION + '\nconsole.log(new (CoffeeStand as never)());\n');
+  const r = runChecks(factoryDef, FACTORY_SOLUTION + '\nconsole.log(new (Dungeon as never)());\n');
   assert.equal(r.fatal, false, 'both the modifier and the bodiless method are simply erased');
   assert.equal(r.steps.filter((s) => s.passed).length, factoryDef.steps.length,
     'instantiating an abstract class is a type error only — nothing stops it at runtime');

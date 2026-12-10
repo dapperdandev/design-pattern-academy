@@ -5,12 +5,12 @@ creating method and defers the choice. *(GoF, 1994)*
 
 ## The cast
 
-| Role | Job | Coffee-stand example |
+| Role | Job | Dungeon example |
 | --- | --- | --- |
-| **Product** (interface) | The type everything deals in, so no other role names a concrete class. | `Coffee` |
-| **Concrete Product** | One real implementation. Named in exactly one place. | `Espresso`, `ColdBrew` |
-| **Creator** | Declares the factory method (unimplemented) and *uses* it in its own logic. | `CoffeeStand` |
-| **Concrete Creator** | Overrides the factory method to return one concrete product. | `EspressoBar`, `ColdBrewCart` |
+| **Product** (interface) | The type everything deals in, so no other role names a concrete class. | `Monster` |
+| **Concrete Product** | One real implementation. Named in exactly one place. | `Goblin`, `Dragon` |
+| **Creator** | Declares the factory method (unimplemented) and *uses* it in its own logic. | `Dungeon` |
+| **Concrete Creator** | Overrides the factory method to return one concrete product. | `GoblinCave`, `DragonLair` |
 | **Client** | Holds a `Creator`, calls its operations, never sees a concrete product. | your `main` code |
 
 ## Minimal TypeScript skeleton
@@ -23,27 +23,26 @@ interface Product {
 class RealProduct implements Product {}
 
 abstract class Creator {
-  made = 0;
+  abstract factoryMethod(): Product;   // THE FACTORY METHOD — no body
 
-  abstract make(): Product;      // THE FACTORY METHOD — no body
-
-  operate(): Product {           // the creator's own logic, inherited by all
-    const p = this.make();       // …wrapped around a creation step it delegates
-    this.made++;
-    return p;
+  someOperation(): void {              // the creator's own logic, inherited by all
+    const product = this.factoryMethod();   // …around a creation step it delegates
+    // …use product
   }
 }
 
 class RealCreator extends Creator {
-  make(): Product {              // NOT `: RealProduct` — don't narrow the promise
-    return new RealProduct();    // a NEW one every call
+  factoryMethod(): Product {           // NOT `: RealProduct` — don't narrow the promise
+    return new RealProduct();          // a NEW one every call
   }
 }
 ```
 
 ## Rules of thumb
 
-- **The creator must have work of its own.** `operate()` is the justification for the role: if
+- **Name it for what it makes.** `factoryMethod()` names the role, which is why the lesson
+  uses it. Real code says `createMonster()`, `createButton()` — same pattern.
+- **The creator must have work of its own.** `someOperation()` is the justification for the role: if
   the creator only ever calls `new`, a plain `makeThing(kind)` function is the better answer and
   the class is ceremony. (A bare function like that is a *simple factory* — useful, but not this
   pattern.)
