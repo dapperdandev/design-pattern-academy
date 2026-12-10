@@ -1,5 +1,6 @@
 # keep the VSIX to what the extension actually needs at runtime
 .vscode/**
+.claude/**
 .gitignore
 .vscodeignore
 test/**
